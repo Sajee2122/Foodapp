@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'view_models/recipe_view_model.dart';
+import 'views/recipe_details_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -54,11 +57,22 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     const tabTitles = ['Explore', 'Saved', 'Account'];
+    final recipe = const RecipeViewModel().sampleRecipe;
     final pages = [
-      const TabCard(
+      TabCard(
         icon: Icons.restaurant_menu,
         title: 'Explore recipes',
-        description: 'Find meals and see their ingredients, nutrition, and cooking steps.',
+        description: '${recipe.name} · ${recipe.prepMinutes} min prep',
+        action: FilledButton(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => RecipeDetailsScreen(recipe: recipe),
+              ),
+            );
+          },
+          child: const Text('View recipe'),
+        ),
       ),
       TabCard(
         icon: Icons.bookmark_outline,

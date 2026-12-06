@@ -1,0 +1,56 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/recipe.dart';
+import '../widgets/nutrition_summary_card.dart';
+
+class RecipeDetailsScreen extends StatelessWidget {
+  const RecipeDetailsScreen({super.key, required this.recipe});
+
+  final Recipe recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final heading = Theme.of(context).textTheme.titleLarge;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Recipe details')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              recipe.name,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${recipe.prepMinutes} min prep · ${recipe.servings} servings',
+            ),
+            const SizedBox(height: 20),
+            NutritionSummaryCard(nutrition: recipe.nutrition),
+            const SizedBox(height: 20),
+            Text('Allergens', style: heading),
+            const SizedBox(height: 8),
+            Text('Contains ${recipe.allergens.join(', ')}.'),
+            const SizedBox(height: 20),
+            Text('Ingredients', style: heading),
+            const SizedBox(height: 8),
+            for (final ingredient in recipe.ingredients)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(ingredient),
+              ),
+            const SizedBox(height: 12),
+            Text('Cooking steps', style: heading),
+            const SizedBox(height: 8),
+            for (var index = 0; index < recipe.steps.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text('${index + 1}. ${recipe.steps[index]}'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
