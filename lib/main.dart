@@ -1,14 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:firebase_core/firebase_core.dart';
+
+import 'firebase_options.dart';
+import 'models/recipe.dart';
+import 'repositories/recipe_repository.dart';
 import 'view_models/recipe_view_model.dart';
-import 'views/recipe_details_screen.dart';
+import 'views/explore_screen.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    MyApp(
+      loadRecipes: () async {
+        if (Firebase.apps.isEmpty) {
+          await Firebase.initializeApp(options: androidFirebaseOptions);
+        }
+        return RecipeRepository().loadRecipes();
+      },
+    ),
+  );
+}
+
+Future<List<Recipe>> loadSampleRecipes() async {
+  return [const RecipeViewModel().sampleRecipe];
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.loadRecipes = loadSampleRecipes});
+
+  final Future<List<Recipe>> Function() loadRecipes;
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +54,15 @@ class MyApp extends StatelessWidget {
           indicatorColor: paleGreen,
         ),
       ),
-      home: const HomeScreen(),
+      home: HomeScreen(loadRecipes: loadRecipes),
     );
   }
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.loadRecipes});
+
+  final Future<List<Recipe>> Function() loadRecipes;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -57,23 +80,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     const tabTitles = ['Explore', 'Saved', 'Account'];
-    final recipe = const RecipeViewModel().sampleRecipe;
     final pages = [
-      TabCard(
-        icon: Icons.restaurant_menu,
-        title: 'Explore recipes',
-        description: '${recipe.name} · ${recipe.prepMinutes} min prep',
-        action: FilledButton(
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => RecipeDetailsScreen(recipe: recipe),
-              ),
-            );
-          },
-          child: const Text('View recipe'),
-        ),
-      ),
+      ExploreScreen(loadRecipes: widget.loadRecipes),
       TabCard(
         icon: Icons.bookmark_outline,
         title: 'No saved recipes yet',
@@ -94,10 +102,12 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(title: Text(tabTitles[selectedTab])),
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [pages[selectedTab]],
-        ),
+        child: selectedTab == 0
+            ? pages[0]
+            : ListView(
+                padding: const EdgeInsets.all(20),
+                children: [pages[selectedTab]],
+              ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedTab,

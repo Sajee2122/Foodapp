@@ -3,6 +3,14 @@ import '../models/recipe.dart';
 class RecipeViewModel {
   const RecipeViewModel();
 
+  List<Recipe> filter(List<Recipe> recipes, String search, String? category) {
+    final query = search.trim().toLowerCase();
+    return recipes.where((recipe) {
+      return recipe.name.toLowerCase().contains(query) &&
+          (category == null || recipe.category == category);
+    }).toList();
+  }
+
   Recipe get sampleRecipe => const Recipe(
     name: 'Banana Yogurt Oats',
     servings: 2,
