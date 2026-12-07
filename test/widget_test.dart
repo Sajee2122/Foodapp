@@ -8,6 +8,16 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'missing recipe');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No recipes match your search or category.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), 'BANANA');
+    await tester.tap(find.text('Breakfast').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('View recipe'));
     await tester.pumpAndSettle();
 
@@ -44,6 +54,7 @@ void main() {
 
   testWidgets('Users can open all three tabs', (tester) async {
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
 
     expect(find.text('Explore recipes'), findsOneWidget);
 
