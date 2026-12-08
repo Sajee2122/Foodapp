@@ -1,23 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 import 'models/recipe.dart';
 import 'repositories/recipe_repository.dart';
 import 'view_models/recipe_view_model.dart';
+import 'view_models/account_view_model.dart';
+import 'views/account_screen.dart';
 import 'views/explore_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: androidFirebaseOptions);
   runApp(
     MyApp(
-      loadRecipes: () async {
-        if (Firebase.apps.isEmpty) {
-          await Firebase.initializeApp(options: androidFirebaseOptions);
-        }
-        return RecipeRepository().loadRecipes();
-      },
+      loadRecipes: RecipeRepository().loadRecipes,
+      account: AccountViewModel(FirebaseAuth.instance),
     ),
   );
 }
@@ -27,9 +27,10 @@ Future<List<Recipe>> loadSampleRecipes() async {
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, this.loadRecipes = loadSampleRecipes});
+  const MyApp({super.key, this.loadRecipes = loadSampleRecipes, this.account});
 
   final Future<List<Recipe>> Function() loadRecipes;
+  final AccountViewModel? account;
 
   @override
   Widget build(BuildContext context) {
@@ -54,15 +55,63 @@ class MyApp extends StatelessWidget {
           indicatorColor: paleGreen,
         ),
       ),
-      home: HomeScreen(loadRecipes: loadRecipes),
+      home: account == null
+          ? HomeScreen(loadRecipes: loadRecipes)
+          : WelcomeGate(account: account!, loadRecipes: loadRecipes),
+    );
+  }
+}
+
+class WelcomeGate extends StatefulWidget {
+  const WelcomeGate({
+    super.key,
+    required this.account,
+    required this.loadRecipes,
+  });
+
+  final AccountViewModel account;
+  final Future<List<Recipe>> Function() loadRecipes;
+
+  @override
+  State<WelcomeGate> createState() => _WelcomeGateState();
+}
+
+class _WelcomeGateState extends State<WelcomeGate> {
+  late final signInChanges = widget.account.changes;
+  bool continueAsGuest = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: signInChanges,
+      initialData: widget.account.user,
+      builder: (context, snapshot) {
+        if (snapshot.data != null || continueAsGuest) {
+          return HomeScreen(
+            account: widget.account,
+            loadRecipes: widget.loadRecipes,
+          );
+        }
+
+        return Scaffold(
+          appBar: AppBar(title: const Text('Food & Nutrition')),
+          body: SafeArea(
+            child: AccountScreen(
+              account: widget.account,
+              onContinueAsGuest: () => setState(() => continueAsGuest = true),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.loadRecipes});
+  const HomeScreen({super.key, required this.loadRecipes, this.account});
 
   final Future<List<Recipe>> Function() loadRecipes;
+  final AccountViewModel? account;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -91,23 +140,22 @@ class _HomeScreenState extends State<HomeScreen> {
           child: const Text('Back to Explore'),
         ),
       ),
-      const TabCard(
-        icon: Icons.person_outline,
-        title: 'Your account',
-        description: 'Sign-in will be available here when accounts are set up.',
-      ),
+      if (widget.account case final account?)
+        AccountScreen(account: account)
+      else
+        const Center(child: Text('Your account')),
     ];
 
     return Scaffold(
       appBar: AppBar(title: Text(tabTitles[selectedTab])),
       body: SafeArea(
         bottom: false,
-        child: selectedTab == 0
-            ? pages[0]
-            : ListView(
+        child: selectedTab == 1
+            ? ListView(
                 padding: const EdgeInsets.all(20),
                 children: [pages[selectedTab]],
-              ),
+              )
+            : pages[selectedTab],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedTab,
