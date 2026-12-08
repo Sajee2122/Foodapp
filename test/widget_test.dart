@@ -1,9 +1,63 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:food_app/main.dart';
+import 'package:food_app/view_models/account_view_model.dart';
 
 void main() {
+  testWidgets('Account supports sign-up, sign-out, sign-in and reset', (
+    tester,
+  ) async {
+    final auth = TestAuth();
+    addTearDown(auth.changes.close);
+    await tester.pumpWidget(MyApp(account: AccountViewModel(auth)));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    await tester.tap(find.text('Continue as guest'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore recipes'), findsOneWidget);
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+
+    Future<void> enterCredentials() async {
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'cook@example.com',
+      );
+      await tester.enterText(find.byType(TextFormField).last, 'test-password');
+    }
+
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+    await enterCredentials();
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('cook@example.com'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    await enterCredentials();
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('cook@example.com'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'cook@example.com');
+    await tester.tap(find.text('Send reset email'));
+    await tester.pumpAndSettle();
+    expect(auth.resetAddress, 'cook@example.com');
+    expect(find.textContaining('a reset email will be sent'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Explore opens the sample recipe and its details', (
     tester,
   ) async {
@@ -77,4 +131,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Explore recipes'), findsOneWidget);
   });
+}
+
+class TestAuth extends Fake implements FirebaseAuth {
+  final changes = StreamController<User?>.broadcast();
+  String? resetAddress;
+
+  @override
+  User? currentUser;
+
+  @override
+  Stream<User?> authStateChanges() => changes.stream;
+
+  @override
+  Future<UserCredential> createUserWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) => signInWithEmailAndPassword(email: email, password: password);
+
+  @override
+  Future<UserCredential> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    currentUser = TestUser(email);
+    changes.add(currentUser);
+    return TestCredential();
+  }
+
+  @override
+  Future<void> signOut() async {
+    currentUser = null;
+    changes.add(null);
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail({
+    required String email,
+    ActionCodeSettings? actionCodeSettings,
+  }) async {
+    resetAddress = email;
+  }
+}
+
+class TestCredential extends Fake implements UserCredential {}
+
+class TestUser extends Fake implements User {
+  TestUser(this.email);
+
+  @override
+  final String email;
 }
