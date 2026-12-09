@@ -1,6 +1,8 @@
 class Recipe {
   const Recipe({
     required this.name,
+    this.id,
+    this.nutritionSource,
     this.category = 'Breakfast',
     required this.servings,
     required this.prepMinutes,
@@ -14,6 +16,8 @@ class Recipe {
     final nutrition = data['nutrition'] as Map<String, dynamic>;
     return Recipe(
       name: data['name'] as String,
+      id: data['id'] as String?,
+      nutritionSource: data['nutritionSource'] as String?,
       category: data['category'] as String,
       servings: data['servings'] as int,
       prepMinutes: data['prepMinutes'] as int,
@@ -31,6 +35,28 @@ class Recipe {
     );
   }
 
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'category': category,
+    'servings': servings,
+    'prepMinutes': prepMinutes,
+    'ingredients': ingredients,
+    'steps': steps,
+    'allergens': allergens,
+    'nutritionSource': nutritionSource,
+    'nutrition': {
+      'calories': nutrition.calories,
+      'proteinGrams': nutrition.proteinGrams,
+      'carbsGrams': nutrition.carbsGrams,
+      'fatGrams': nutrition.fatGrams,
+      'fiberGrams': nutrition.fiberGrams,
+      'sodiumMilligrams': nutrition.sodiumMilligrams,
+    },
+  };
+
+  final String? id;
+  final String? nutritionSource;
   final String name;
   final String category;
   final int servings;

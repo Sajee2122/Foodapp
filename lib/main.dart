@@ -10,6 +10,7 @@ import 'view_models/recipe_view_model.dart';
 import 'view_models/account_view_model.dart';
 import 'views/account_screen.dart';
 import 'views/explore_screen.dart';
+import 'views/downloads_section.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -153,7 +154,11 @@ class _HomeScreenState extends State<HomeScreen> {
         child: selectedTab == 1
             ? ListView(
                 padding: const EdgeInsets.all(20),
-                children: [pages[selectedTab]],
+                children: [
+                  pages[selectedTab],
+                  const SizedBox(height: 24),
+                  const DownloadsSection(),
+                ],
               )
             : pages[selectedTab],
       ),

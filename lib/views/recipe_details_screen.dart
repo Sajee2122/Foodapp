@@ -1,19 +1,49 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/recipe.dart';
+import '../repositories/download_repository.dart';
 import '../widgets/nutrition_summary_card.dart';
 
 class RecipeDetailsScreen extends StatelessWidget {
-  const RecipeDetailsScreen({super.key, required this.recipe});
+  const RecipeDetailsScreen({
+    super.key,
+    required this.recipe,
+    this.downloaded = false,
+  });
 
   final Recipe recipe;
+  final bool downloaded;
+
+  Future<void> download(BuildContext context) async {
+    String message;
+    try {
+      await DownloadRepository().save(recipe);
+      message = 'Recipe downloaded.';
+    } catch (_) {
+      message = 'Could not download recipe. Try again.';
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final heading = Theme.of(context).textTheme.titleLarge;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Recipe details')),
+      appBar: AppBar(
+        title: const Text('Recipe details'),
+        actions: [
+          if (!downloaded)
+            IconButton(
+              tooltip: 'Download Recipe',
+              onPressed: () => download(context),
+              icon: const Icon(Icons.download),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
@@ -28,6 +58,10 @@ class RecipeDetailsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             NutritionSummaryCard(nutrition: recipe.nutrition),
+            if (recipe.nutritionSource case final source?) ...[
+              const SizedBox(height: 8),
+              Text(source),
+            ],
             const SizedBox(height: 20),
             Text('Allergens', style: heading),
             const SizedBox(height: 8),

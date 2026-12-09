@@ -8,7 +8,9 @@ class RecipeRepository {
         .collection('recipes')
         .get();
     return snapshot.docs
-        .map((document) => Recipe.fromMap(document.data()))
+        .map(
+          (document) => Recipe.fromMap({...document.data(), 'id': document.id}),
+        )
         .toList();
   }
 }
