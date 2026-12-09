@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,43 @@ import 'package:food_app/main.dart';
 import 'package:food_app/view_models/account_view_model.dart';
 
 void main() {
+  testWidgets('Downloaded recipe opens after restarting without a catalog', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View recipe'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Download Recipe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recipe downloaded.'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      MyApp(
+        loadRecipes: () async {
+          throw StateError('Airplane mode');
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Downloads'), findsOneWidget);
+    await tester.tap(find.text('Banana Yogurt Oats'));
+    await tester.pumpAndSettle();
+    expect(find.text('Estimated per serving'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('80 g rolled oats'), 150);
+    expect(find.text('80 g rolled oats'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('1. Slice the banana into rounds.'),
+      150,
+    );
+    expect(find.text('1. Slice the banana into rounds.'), findsOneWidget);
+  });
+
   testWidgets('Account supports sign-up, sign-out, sign-in and reset', (
     tester,
   ) async {
