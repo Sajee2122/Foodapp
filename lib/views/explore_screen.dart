@@ -5,9 +5,10 @@ import '../view_models/recipe_view_model.dart';
 import 'recipe_details_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen({super.key, required this.loadRecipes});
+  const ExploreScreen({super.key, required this.loadRecipes, this.userId});
 
   final Future<List<Recipe>> Function() loadRecipes;
+  final String? userId;
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -108,7 +109,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   trailing: TextButton(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => RecipeDetailsScreen(recipe: recipe),
+                        builder: (_) => RecipeDetailsScreen(
+                          recipe: recipe,
+                          userId: widget.userId,
+                        ),
                       ),
                     ),
                     child: const Text('View recipe'),

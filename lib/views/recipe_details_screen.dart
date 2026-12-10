@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/recipe.dart';
 import '../repositories/download_repository.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/nutrition_summary_card.dart';
 
 class RecipeDetailsScreen extends StatelessWidget {
@@ -9,10 +10,12 @@ class RecipeDetailsScreen extends StatelessWidget {
     super.key,
     required this.recipe,
     this.downloaded = false,
+    this.userId,
   });
 
   final Recipe recipe;
   final bool downloaded;
+  final String? userId;
 
   Future<void> download(BuildContext context) async {
     String message;
@@ -36,6 +39,12 @@ class RecipeDetailsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Recipe details'),
         actions: [
+          if (!downloaded && recipe.id != null)
+            FavoriteButton(
+              recipe: recipe,
+              recipeId: recipe.id!,
+              userId: userId,
+            ),
           if (!downloaded)
             IconButton(
               tooltip: 'Download Recipe',
