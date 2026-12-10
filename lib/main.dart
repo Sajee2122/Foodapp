@@ -11,6 +11,7 @@ import 'view_models/account_view_model.dart';
 import 'views/account_screen.dart';
 import 'views/explore_screen.dart';
 import 'views/downloads_section.dart';
+import 'views/favorites_section.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -130,17 +131,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     const tabTitles = ['Explore', 'Saved', 'Account'];
+    final userId = widget.account?.user?.uid;
     final pages = [
-      ExploreScreen(loadRecipes: widget.loadRecipes),
-      TabCard(
-        icon: Icons.bookmark_outline,
-        title: 'No saved recipes yet',
-        description: 'Your bookmarked recipes will appear here.',
-        action: FilledButton(
-          onPressed: () => selectTab(0),
-          child: const Text('Back to Explore'),
+      ExploreScreen(loadRecipes: widget.loadRecipes, userId: userId),
+      if (userId != null)
+        FavoritesSection(key: ValueKey(userId), userId: userId)
+      else
+        TabCard(
+          icon: Icons.bookmark_outline,
+          title: 'No saved recipes yet',
+          description: 'Sign in from Account to bookmark recipes.',
+          action: FilledButton(
+            onPressed: () => selectTab(0),
+            child: const Text('Back to Explore'),
+          ),
         ),
-      ),
       if (widget.account case final account?)
         AccountScreen(account: account)
       else

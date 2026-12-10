@@ -219,5 +219,8 @@ class TestUser extends Fake implements User {
   TestUser(this.email);
 
   @override
+  String get uid => 'test-user';
+
+  @override
   final String email;
 }
