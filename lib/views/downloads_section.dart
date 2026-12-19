@@ -19,8 +19,6 @@ class _DownloadsSectionState extends State<DownloadsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Downloads', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
         FutureBuilder<List<Recipe>>(
           future: downloads,
           builder: (context, snapshot) {

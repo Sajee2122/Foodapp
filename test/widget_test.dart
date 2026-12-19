@@ -7,9 +7,104 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:food_app/main.dart';
+import 'package:food_app/repositories/recipe_repository.dart';
 import 'package:food_app/view_models/account_view_model.dart';
 
 void main() {
+  testWidgets('Explore skips invalid recipes and reports an unusable catalog', (
+    tester,
+  ) async {
+    final valid = (await loadSampleRecipes()).single.toMap();
+    final wrongType = {...valid, 'servings': 'two', 'name': 'Broken recipe'};
+    final missingNutrition = {...valid}..remove('nutrition');
+
+    await tester.pumpWidget(
+      MyApp(
+        loadRecipes: () async => RecipeRepository.decodeCatalog([
+          wrongType,
+          valid,
+          missingNutrition,
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Banana Yogurt Oats'), findsOneWidget);
+    expect(find.text('Broken recipe'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      MyApp(
+        loadRecipes: () async =>
+            RecipeRepository.decodeCatalog([wrongType, missingNutrition]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('data is incomplete or invalid'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Check your connection'), findsNothing);
+  });
+
+  testWidgets('Explore can retry a network error and show an empty catalog', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await tester.pumpWidget(
+      MyApp(
+        loadRecipes: () async {
+          if (attempts++ == 0) throw StateError('Network unavailable');
+          return [];
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Check your connection'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('No recipes are available yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Recipe nutrition remains readable at 200% text size', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('View recipe'),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View recipe'));
+    await tester.pumpAndSettle();
+    for (final label in [
+      'Calories',
+      'Protein',
+      'Carbs',
+      'Fat',
+      'Fiber',
+      'Sodium',
+    ]) {
+      final text = find.text(label);
+      await Scrollable.ensureVisible(tester.element(text), alignment: 0.5);
+      await tester.pumpAndSettle();
+      final bounds = tester.getRect(text);
+      expect(bounds.left, greaterThanOrEqualTo(0));
+      expect(bounds.right, lessThanOrEqualTo(320));
+      expect(bounds.center.dy, inInclusiveRange(0, 640));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Downloaded recipe opens after restarting without a catalog', (
     tester,
   ) async {
@@ -33,6 +128,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Downloads'));
     await tester.pumpAndSettle();
     expect(find.text('Downloads'), findsOneWidget);
     await tester.tap(find.text('Banana Yogurt Oats'));
