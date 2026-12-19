@@ -53,6 +53,10 @@ class _AccountScreenState extends State<AccountScreen> {
       await action();
     } on FirebaseAuthException catch (error) {
       if (mounted) setState(() => message = widget.account.errorMessage(error));
+    } catch (_) {
+      if (mounted) {
+        setState(() => message = 'Something went wrong. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }

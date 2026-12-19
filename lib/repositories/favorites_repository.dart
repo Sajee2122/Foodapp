@@ -15,8 +15,9 @@ class FavoritesRepository {
       .orderBy('name')
       .snapshots()
       .map(
-        (snapshot) =>
-            snapshot.docs.map((doc) => Recipe.fromMap(doc.data())).toList(),
+        (snapshot) => snapshot.docs
+            .map((doc) => Recipe.fromMap({...doc.data(), 'id': doc.id}))
+            .toList(),
       );
 
   Stream<List<({String id, String name, String note})>> watchNotes() =>
@@ -41,9 +42,18 @@ class FavoritesRepository {
       collection.doc(id).snapshots().map((snapshot) => snapshot.exists);
 
   Future<void> setSaved(String id, Recipe recipe, bool save) async {
+    if (id.trim().isEmpty || id.contains('/')) {
+      throw ArgumentError('Invalid recipe ID');
+    }
+    if (save && recipe.id != id) {
+      throw ArgumentError('The recipe must match its catalog ID');
+    }
     final document = collection.doc(id);
     if (save) {
-      await document.set(recipe.toMap(), SetOptions(merge: true));
+      await document.set({
+        ...recipe.toMap(),
+        'id': id,
+      }, SetOptions(merge: true));
     } else {
       await document.delete();
     }
