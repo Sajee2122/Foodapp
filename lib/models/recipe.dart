@@ -13,26 +13,74 @@ class Recipe {
   });
 
   factory Recipe.fromMap(Map<String, dynamic> data) {
-    final nutrition = data['nutrition'] as Map<String, dynamic>;
+    final nutrition = data['nutrition'];
+    if (nutrition is! Map<String, dynamic>) {
+      throw const FormatException('Missing or invalid nutrition');
+    }
+
     return Recipe(
-      name: data['name'] as String,
-      id: data['id'] as String?,
-      nutritionSource: data['nutritionSource'] as String?,
-      category: data['category'] as String,
-      servings: data['servings'] as int,
-      prepMinutes: data['prepMinutes'] as int,
-      ingredients: List<String>.from(data['ingredients'] as List),
-      steps: List<String>.from(data['steps'] as List),
-      allergens: List<String>.from(data['allergens'] as List),
+      name: _readText(data, 'name'),
+      id: _readOptionalText(data, 'id'),
+      nutritionSource: _readOptionalText(data, 'nutritionSource'),
+      category: _readText(data, 'category'),
+      servings: _readNumber(data, 'servings', minimum: 1),
+      prepMinutes: _readNumber(data, 'prepMinutes'),
+      ingredients: _readList(data, 'ingredients'),
+      steps: _readList(data, 'steps'),
+      allergens: _readList(data, 'allergens', allowEmpty: true),
       nutrition: Nutrition(
-        calories: nutrition['calories'] as int,
-        proteinGrams: nutrition['proteinGrams'] as int,
-        carbsGrams: nutrition['carbsGrams'] as int,
-        fatGrams: nutrition['fatGrams'] as int,
-        fiberGrams: nutrition['fiberGrams'] as int,
-        sodiumMilligrams: nutrition['sodiumMilligrams'] as int,
+        calories: _readNumber(nutrition, 'calories'),
+        proteinGrams: _readNumber(nutrition, 'proteinGrams'),
+        carbsGrams: _readNumber(nutrition, 'carbsGrams'),
+        fatGrams: _readNumber(nutrition, 'fatGrams'),
+        fiberGrams: _readNumber(nutrition, 'fiberGrams'),
+        sodiumMilligrams: _readNumber(nutrition, 'sodiumMilligrams'),
       ),
     );
+  }
+
+  static String _readText(Map<String, dynamic> data, String key) {
+    final value = data[key];
+    if (value is! String || value.trim().isEmpty) {
+      throw FormatException('Missing or invalid $key');
+    }
+    return value.trim();
+  }
+
+  static String? _readOptionalText(Map<String, dynamic> data, String key) {
+    final value = data[key];
+    if (value == null || value is String) return value as String?;
+    throw FormatException('Invalid $key');
+  }
+
+  static int _readNumber(
+    Map<String, dynamic> data,
+    String key, {
+    int minimum = 0,
+  }) {
+    final value = data[key];
+    if (value is! int || value < minimum) {
+      throw FormatException('Missing or invalid $key');
+    }
+    return value;
+  }
+
+  static List<String> _readList(
+    Map<String, dynamic> data,
+    String key, {
+    bool allowEmpty = false,
+  }) {
+    final value = data[key];
+    if (value is! List || (!allowEmpty && value.isEmpty)) {
+      throw FormatException('Missing or invalid $key');
+    }
+    return [
+      for (final item in value)
+        if (item is String && item.trim().isNotEmpty)
+          item.trim()
+        else
+          throw FormatException('Invalid item in $key'),
+    ];
   }
 
   Map<String, dynamic> toMap() => {

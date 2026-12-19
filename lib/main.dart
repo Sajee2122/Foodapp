@@ -10,7 +10,8 @@ import 'view_models/recipe_view_model.dart';
 import 'view_models/account_view_model.dart';
 import 'views/account_screen.dart';
 import 'views/explore_screen.dart';
-import 'views/downloads_section.dart';
+import 'views/downloads_screen.dart';
+import 'views/favorite_notes_screen.dart';
 import 'views/favorites_section.dart';
 
 Future<void> main() async {
@@ -40,7 +41,7 @@ class MyApp extends StatelessWidget {
     const paleGreen = Color(0xFFDCFCE7);
 
     return MaterialApp(
-      title: 'Food & Nutrition',
+      title: 'SimplyFood',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: darkGreen).copyWith(
@@ -96,7 +97,7 @@ class _WelcomeGateState extends State<WelcomeGate> {
         }
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Food & Nutrition')),
+          appBar: AppBar(title: const Text('SimplyFood')),
           body: SafeArea(
             child: AccountScreen(
               account: widget.account,
@@ -162,7 +163,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   pages[selectedTab],
                   const SizedBox(height: 24),
-                  const DownloadsSection(),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.download),
+                    label: const Text('Downloads'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DownloadsScreen(),
+                      ),
+                    ),
+                  ),
+                  if (userId != null)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.edit_note),
+                      label: const Text('Favorite Notes'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => FavoriteNotesScreen(userId: userId),
+                        ),
+                      ),
+                    ),
                 ],
               )
             : pages[selectedTab],

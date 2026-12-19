@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/recipe.dart';
+import '../repositories/recipe_repository.dart';
 import '../view_models/recipe_view_model.dart';
 import 'recipe_details_screen.dart';
 
@@ -38,10 +39,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Could not load recipes.'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    snapshot.error is InvalidRecipeCatalog
+                        ? 'Recipes could not be loaded because their data is incomplete or invalid.'
+                        : 'Could not load recipes. Check your connection or open Downloads in Saved.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
                 TextButton(
-                  onPressed: () =>
-                      setState(() => recipes = widget.loadRecipes()),
+                  onPressed: () {
+                    final retry = widget.loadRecipes();
+                    setState(() {
+                      recipes = retry;
+                    });
+                  },
                   child: const Text('Try again'),
                 ),
               ],
@@ -101,21 +114,33 @@ class _ExploreScreenState extends State<ExploreScreen> {
               ),
             for (final recipe in results)
               Card(
-                child: ListTile(
-                  title: Text(recipe.name),
-                  subtitle: Text(
-                    '${recipe.category} · ${recipe.prepMinutes} min prep',
-                  ),
-                  trailing: TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => RecipeDetailsScreen(
-                          recipe: recipe,
-                          userId: widget.userId,
-                        ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        recipe.name,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                    ),
-                    child: const Text('View recipe'),
+                      Text(
+                        '${recipe.category} · ${recipe.prepMinutes} min prep',
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => RecipeDetailsScreen(
+                                recipe: recipe,
+                                userId: widget.userId,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('View recipe'),
+                      ),
+                    ],
                   ),
                 ),
               ),
