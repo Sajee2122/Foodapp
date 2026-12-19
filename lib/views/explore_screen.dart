@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/recipe.dart';
 import '../repositories/recipe_repository.dart';
 import '../view_models/recipe_view_model.dart';
+import '../widgets/recipe_thumbnail.dart';
 import 'recipe_details_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -119,12 +120,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        recipe.name,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(
-                        '${recipe.category} · ${recipe.prepMinutes} min prep',
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          RecipeThumbnail(recipe: recipe),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  recipe.name,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                Text(
+                                  '${recipe.category} · ${recipe.prepMinutes} min prep',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                       TextButton(
                         onPressed: () {

@@ -7,6 +7,16 @@ class InvalidRecipeCatalog implements Exception {
 }
 
 class RecipeRepository {
+  Future<Recipe> loadRecipe(String id) async {
+    final document = await FirebaseFirestore.instance
+        .collection('recipes')
+        .doc(id)
+        .get(const GetOptions(source: Source.server));
+    final data = document.data();
+    if (data == null) throw StateError('Recipe is no longer available.');
+    return Recipe.fromMap({...data, 'id': document.id});
+  }
+
   Future<List<Recipe>> loadRecipes() async {
     final snapshot = await FirebaseFirestore.instance
         .collection('recipes')

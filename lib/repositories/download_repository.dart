@@ -16,6 +16,14 @@ class DownloadRepository {
     if (!saved) throw StateError('Could not save recipe');
   }
 
+  Future<void> remove(Recipe recipe) async {
+    final preferences = await SharedPreferences.getInstance();
+    final removed = await preferences.remove(
+      '$prefix${recipe.id ?? recipe.name}',
+    );
+    if (!removed) throw StateError('Could not remove recipe');
+  }
+
   Future<List<Recipe>> load() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.reload();

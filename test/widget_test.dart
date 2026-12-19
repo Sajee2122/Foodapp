@@ -7,10 +7,58 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:food_app/main.dart';
+import 'package:food_app/models/recipe.dart';
+import 'package:food_app/repositories/download_repository.dart';
 import 'package:food_app/repositories/recipe_repository.dart';
+import 'package:food_app/views/downloads_screen.dart';
 import 'package:food_app/view_models/account_view_model.dart';
 
 void main() {
+  testWidgets('Failed refresh keeps an offline recipe and removal persists', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final sample = (await loadSampleRecipes()).single;
+    final recipe = Recipe.fromMap({
+      ...sample.toMap(),
+      'id': 'banana-yogurt-oats',
+    });
+    await DownloadRepository().save(recipe);
+
+    await tester.pumpWidget(const MaterialApp(home: DownloadsScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Refresh'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not refresh recipe'), findsOneWidget);
+    expect(find.text(recipe.name), findsOneWidget);
+    await tester.tap(find.text('Remove download'));
+    await tester.pumpAndSettle();
+    expect(find.text('No downloaded recipes yet.'), findsOneWidget);
+    expect(await DownloadRepository().load(), isEmpty);
+  });
+
+  testWidgets('Unexpected account failure shows a friendly message', (
+    tester,
+  ) async {
+    final auth = TestAuth(failSignIn: true);
+    addTearDown(auth.changes.close);
+    await tester.pumpWidget(MyApp(account: AccountViewModel(auth)));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'cook@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).last, 'test-password');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Something went wrong. Please try again.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Explore skips invalid recipes and reports an unusable catalog', (
     tester,
   ) async {
@@ -270,6 +318,9 @@ void main() {
 }
 
 class TestAuth extends Fake implements FirebaseAuth {
+  TestAuth({this.failSignIn = false});
+
+  final bool failSignIn;
   final changes = StreamController<User?>.broadcast();
   String? resetAddress;
 
@@ -290,6 +341,7 @@ class TestAuth extends Fake implements FirebaseAuth {
     required String email,
     required String password,
   }) async {
+    if (failSignIn) throw StateError('Unexpected failure');
     currentUser = TestUser(email);
     changes.add(currentUser);
     return TestCredential();
